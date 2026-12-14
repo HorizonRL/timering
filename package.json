@@ -1,0 +1,10 @@
+{
+  "name": "timering",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Track the time you spend on the habits you're trying to quit.",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
