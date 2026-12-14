@@ -13,6 +13,7 @@ A minimalist web app: create a **habit** (e.g. "Doomscrolling"), hit **Start** w
 - **"Time, in perspective":** compares the last session, the longest session, today, this week, this month, this year and all time to real-world things ("You could have walked 9 km"). Tap ↻ for a different comparison.
 - **Optional daily limit** per habit, with a heads-up X minutes before and an alert when you reach it (in-app popup, sound, and an optional system notification).
 - **A running popup you can't dismiss.** It stays docked at the bottom while a session runs. Tap the number to switch between *time since start*, *time left today* and *total today*; each habit has a default in its settings. In Chrome and Edge, **Pop out** opens it as a floating window that stays on top of other apps. The tab title also shows the live timer, and you can turn on a pinned system notification.
+- **Installable app (PWA).** On a phone, use *Add to Home screen* / *Install app*. It opens full-screen and works offline. After a deploy, the new version shows up on the second launch; bump `CACHE` in `sw.js` when you release.
 - Light/dark theme, export and import as JSON.
 
 ## Run locally

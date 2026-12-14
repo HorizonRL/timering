@@ -940,3 +940,7 @@ window.addEventListener('online', () => S.scheduleSync(0));
 
 G.preload().catch(() => {});
 render();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
