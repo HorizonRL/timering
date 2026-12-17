@@ -1,7 +1,8 @@
 // Service worker: makes Timering installable and lets it open offline.
-// Same-origin files: served from cache instantly, refreshed in the background.
+// Network first: when online you always get the newest version (bypassing the
+// browser's HTTP cache); the saved copy is only used offline.
 // Google sign-in / Drive requests are never touched.
-const CACHE = 'timering-v1';
+const CACHE = 'timering-v2';
 const SHELL = [
   './',
   'index.html',
@@ -20,7 +21,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -36,19 +37,18 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(
-    caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });
-      const fresh = fetch(req)
-        .then((res) => {
-          if (res.ok) cache.put(req, res.clone());
-          return res;
-        })
-        .catch(() => cached || (req.mode === 'navigate' ? cache.match('index.html') : Response.error()));
-      if (cached) {
-        e.waitUntil(fresh.catch(() => {}));
-        return cached;
+    (async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const res = await fetch(req, { cache: 'no-cache' });
+        if (res.ok) cache.put(req, res.clone());
+        return res;
+      } catch {
+        const cached = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });
+        if (cached) return cached;
+        if (req.mode === 'navigate') return (await cache.match('index.html')) || Response.error();
+        return Response.error();
       }
-      return fresh;
-    }),
+    })(),
   );
 });
