@@ -56,6 +56,7 @@ export function overview(h, now) {
     perDay,
     perWeek: perDay * 7,
     perMonth: perDay * 30.44,
+    perYear: perDay * 365.25,
     first,
   };
 }

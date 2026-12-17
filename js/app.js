@@ -234,10 +234,7 @@ function statsView(h) {
     <div class="grid">
       ${stat('Longest session', fmtDur(lg.dur), lg.running ? 'running now' : `${fmtDate(lg.start)} · ${fmtTime(lg.start)}`)}
       ${stat('Total', fmtDur(ov.total), `${ov.count} session${ov.count === 1 ? '' : 's'}`)}
-      ${stat('Avg / day', fmtDur(ov.perDay), `over ${ov.days} day${ov.days === 1 ? '' : 's'}`)}
-      ${stat('Avg / week', fmtDur(ov.perWeek), '')}
-      ${stat('Avg / month', fmtDur(ov.perMonth), '')}
-      ${stat('This week', fmtDur(tot.week), '')}
+      ${averageCards(ov, tot).join('')}
     </div>
   </section>
 
@@ -275,6 +272,23 @@ function statsView(h) {
     <h3>Sessions <button class="link inline right" data-act="add-session" data-h="${h.id}">+ Add past session</button></h3>
     ${sessionsView(h, now)}
   </section>`;
+}
+
+/** Avg/week, /month, /year only appear once the history covers that period. */
+function averageCards(ov, tot) {
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const cards = [stat('Avg / day', fmtDur(ov.perDay), `over ${plural(ov.days, 'day')}`)];
+  if (ov.days >= 7) cards.push(stat('Avg / week', fmtDur(ov.perWeek), `over ${plural(Math.floor(ov.days / 7), 'week')}`));
+  if (ov.days >= 30) cards.push(stat('Avg / month', fmtDur(ov.perMonth), `over ${plural(Math.floor(ov.days / 30.44), 'month')}`));
+  if (ov.days >= 365) cards.push(stat('Avg / year', fmtDur(ov.perYear), `over ${plural(Math.floor(ov.days / 365.25), 'year')}`));
+  // Fill the rest of the grid (6 cards total) with this period's totals.
+  const fillers = [
+    stat('This week', fmtDur(tot.week), ''),
+    stat('This month', fmtDur(tot.month), ''),
+    stat('This year', fmtDur(tot.year), ''),
+  ];
+  while (cards.length < 4 && fillers.length) cards.push(fillers.shift());
+  return cards;
 }
 
 const stat = (label, value, sub) =>
