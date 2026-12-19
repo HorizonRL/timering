@@ -154,22 +154,42 @@ function homeView() {
       </div>
     </main>`;
   }
-  return `<main class="wrap">
-    ${homeLine(hs)}
-    <div class="list">${hs.map(habitCard).join('')}</div>
-    <button class="add-row" data-act="new-habit">${icon('plus')}New habit</button>
+  return `<main class="wrap home n${Math.min(hs.length, 5)}">
+    <header class="home-head">
+      <p class="greet">${greeting()}</p>
+      ${homeLine(hs)}
+    </header>
+    <div class="tiles">${hs.map(habitTile).join('')}</div>
+    <button class="add-quiet" data-act="new-habit">${icon('plus')}<span>New habit</span></button>
   </main>`;
 }
 
-function habitCard(h) {
+function greeting() {
+  const hr = new Date().getHours();
+  return hr < 5 ? 'Still up' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+/** A calm tile: name, one big number (running clock, or time free), a 7-day strip and today. */
+function habitTile(h) {
+  const now = Date.now();
   const lim = St.limitMs(h);
-  return `<div class="card habit ${h.running ? 'is-running' : ''}" style="--c:${S.tone(h.color)}">
-    <a class="habit-main" href="#/h/${h.id}">
-      <span class="habit-title"><i class="dot"></i>${esc(h.title)}</span>
-      <span class="habit-sub"><span data-live="today" data-h="${h.id}"></span> today${lim ? ` · limit ${fmtDur(lim)}` : ''}${!h.running && h.sessions.length ? ` · <span class="free">free for <span data-live="free" data-h="${h.id}"></span></span>` : ''}</span>
-      ${lim ? `<span class="bar"><i data-live="bar" data-h="${h.id}"></i></span>` : ''}
+  const week = St.dailySeries(h, now, 7);
+  const max = Math.max(lim || 0, ...week.map((d) => d.v), 10 * MIN);
+  const has = h.sessions.length > 0;
+  const big = h.running
+    ? `<span class="tile-l">now</span><span class="tile-v" data-live="clock" data-h="${h.id}">${fmtClock(now - h.running)}</span>`
+    : has
+      ? `<span class="tile-l">free for</span><span class="tile-v free" data-live="free" data-h="${h.id}">${fmtSpan(St.sinceLast(h, now))}</span>`
+      : `<span class="tile-l">not yet logged</span><span class="tile-v quiet">—</span>`;
+  return `<div class="tile ${h.running ? 'is-running' : ''}" style="--c:${S.tone(h.color)}">
+    <a class="tile-main" href="#/h/${h.id}" aria-label="${esc(h.title)}">
+      <span class="tile-title"><i class="dot"></i>${esc(h.title)}</span>
+      <span class="tile-big">${big}</span>
+      <span class="tile-foot">
+        <span class="week" aria-hidden="true">${week.map((d, i) => `<i class="${i === 6 ? 'today' : ''} ${lim && d.v > lim ? 'over' : ''}" style="height:${d.v ? Math.max(12, (d.v / max) * 100) : 0}%"></i>`).join('')}</span>
+        <span class="tile-today">${St.todayTotal(h, now) || h.running ? `<span data-live="today" data-h="${h.id}">${fmtDur(St.todayTotal(h, now))}</span> today${lim ? ` <span class="muted">/ ${fmtDur(lim)}</span>` : ''}` : 'clear today'}</span>
+      </span>
     </a>
-    ${h.running ? `<span class="habit-clock" data-live="clock" data-h="${h.id}"></span>` : ''}
     <button class="play ${h.running ? 'on' : ''}" data-act="toggle" data-h="${h.id}" aria-label="${h.running ? 'Stop' : 'Start'} ${esc(h.title)}">${h.running ? STOP : PLAY}</button>
   </div>`;
 }
