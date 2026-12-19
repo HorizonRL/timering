@@ -325,3 +325,24 @@ dialog::backdrop { background: rgb(0 0 0 / 35%); backdrop-filter: blur(2px); }
   transition: opacity 0.2s, transform 0.2s;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- hobbies + addiction type ---------- */
+.cmp p.toll { color: var(--bad); font-size: 14px; }
+.cmp p.toll + p { margin-top: 6px; }
+.field select { width: 100%; padding: 11px 12px; }
+.field .kind-custom { margin-top: 6px; }
+.field small { font-size: 12.5px; }
+.hobby-intro { margin: 0 0 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-h {
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 6px 6px 12px;
+  border-radius: 99px; background: var(--surface-2); font-weight: 550; font-size: 14px;
+}
+.chip-h button { border: 0; background: none; color: var(--muted); display: grid; place-items: center; padding: 2px; border-radius: 50%; }
+.chip-h button:hover { color: var(--text); background: var(--line); }
+.chip-h .i { width: 14px; height: 14px; }
+.hobby-add { display: flex; gap: 8px; margin-top: 14px; }
+.hobby-add input { flex: 1; }
+.chips.sugg { margin-top: 12px; }
+.chip-s { border: 1px dashed var(--line); background: none; color: var(--muted); padding: 5px 11px; border-radius: 99px; font-size: 13px; }
+.chip-s:hover { color: var(--text); border-color: var(--muted); }

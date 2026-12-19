@@ -11,6 +11,8 @@ A minimalist web app: create a **habit** (e.g. "Doomscrolling"), hit **Start** w
 - **Stats per habit:** the longest session and when it happened, the total, the average per day / week / month, and a 14-day chart.
 - **Trends:** the last 7 / 30 / 365 days compared with the period before. Going down is shown in green.
 - **"Time, in perspective":** compares the last session, the longest session, today, this week, this month, this year and all time to real-world things ("You could have walked 9 km"). Tap ↻ for a different comparison.
+- **Your hobbies** (Settings): comparisons speak in your terms — “you could have learned 3 songs on guitar”. Free text, English or Hebrew; common hobbies get specific units.
+- **Habit type** (optional, per habit): pick from a list (smoking, short videos, gaming, drinking…) or write your own, and each comparison also shows what that time *in the habit* added up to — “In that time, you smoked ~8 packs.”
 - **Optional daily limit** per habit, with a heads-up X minutes before and an alert when you reach it (in-app popup, sound, and an optional system notification).
 - **A running popup you can't dismiss.** It stays docked at the bottom while a session runs. Tap the number to switch between *time since start*, *time left today* and *total today*; each habit has a default in its settings. In Chrome and Edge, **Pop out** opens it as a floating window that stays on top of other apps. The tab title also shows the live timer, and you can turn on a pinned system notification.
 - **Installable app (PWA).** On a phone, use *Add to Home screen* / *Install app*. It opens full-screen and works offline. After a deploy, it updates itself the next time it's opened online.

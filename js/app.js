@@ -1,7 +1,7 @@
 import * as S from './store.js';
 import * as G from './google.js';
 import * as St from './stats.js';
-import { compare } from './compare.js';
+import { compare, toll, KINDS } from './compare.js';
 import {
   esc, fmtClock, fmtDur, fmtDate, fmtTime, fmtDayLabel, dayKey, startOfDay,
   MIN, HOUR, readJSON, writeJSON,
@@ -261,7 +261,7 @@ function statsView(h) {
         const k = `${h.id}:${key}`;
         return `<div class="card cmp">
           <div class="cmp-h"><span>${label}</span><b>${fmtDur(ms)}</b></div>
-          <p>${esc(compare(ms, k, shifts[k] || 0))}</p>
+          ${cmpLines(h, ms, k, shifts[k] || 0)}
           <button class="icon-btn sm" data-act="shuffle" data-k="${esc(k)}" aria-label="Another comparison" title="Another one">${icon('shuffle')}</button>
         </div>`;
       }).join('')}
@@ -272,6 +272,29 @@ function statsView(h) {
     <h3>Sessions <button class="link inline right" data-act="add-session" data-h="${h.id}">+ Add past session</button></h3>
     ${sessionsView(h, now)}
   </section>`;
+}
+
+const hobbies = () => S.settings().hobbies || [];
+
+/** Comparison card body: what the addiction did with the time (if typed), then what you could have done. */
+function cmpLines(h, ms, seed, shift) {
+  const cost = toll(ms, seed, shift, h);
+  const gain = compare(ms, seed, shift, hobbies());
+  return `${cost ? `<p class="toll">${esc(cost)}</p>` : ''}<p>${esc(gain)}</p>`;
+}
+
+/** Addiction-type picker: preset list + free text ("Other"). */
+function kindField(h = {}) {
+  const kind = h.kind || '';
+  return `<div class="field"><span>What kind of habit is it? <em class="muted">(optional)</em></span>
+    <select name="kind" data-kind-select>
+      <option value="" ${!kind ? 'selected' : ''}>Not specified</option>
+      ${KINDS.map((k) => `<option value="${k.id}" ${kind === k.id ? 'selected' : ''}>${esc(k.label)}</option>`).join('')}
+      <option value="custom" ${kind === 'custom' ? 'selected' : ''}>Other…</option>
+    </select>
+    <input type="text" name="kindText" class="kind-custom" placeholder="Describe it, e.g. Reddit, energy drinks…" maxlength="40" value="${esc(h.kindText || '')}" ${kind === 'custom' ? '' : 'hidden'} />
+    <small class="muted">Used to show what this time in it actually adds up to.</small>
+  </div>`;
 }
 
 /** Avg/week, /month, /year only appear once the history covers that period. */
@@ -325,7 +348,7 @@ function sessionsView(h, now) {
     html += `<div class="srow">
       <div class="srow-main">
         <div class="stime">${fmtTime(s.start)} – ${s.running ? '<b class="live">now</b>' : fmtTime(s.end)}</div>
-        <div class="scmp">${esc(compare(dur, s.id))}</div>
+        <div class="scmp">${esc(toll(dur, s.id, 0, h) || compare(dur, s.id, 0, hobbies()))}</div>
       </div>
       <div class="sdur">${fmtDur(dur)}</div>
       ${s.running ? '<span class="icon-btn sm ghost"></span>' : `<button class="icon-btn sm" data-act="del-session" data-h="${h.id}" data-s="${s.id}" aria-label="Delete session">${icon('x')}</button>`}
@@ -358,6 +381,7 @@ function habitSettingsView(h) {
         <div class="field"><span>Color</span>
           <div class="swatches">${S.COLORS.map((c) => `<label class="sw" style="--sw:${c}"><input type="radio" name="color" value="${c}" ${h.color === c ? 'checked' : ''} aria-label="${c}" /></label>`).join('')}</div>
         </div>
+        ${kindField(h)}
       </section>
 
       <section>
@@ -398,6 +422,45 @@ function habitSettingsView(h) {
   </main>`;
 }
 
+/* ---------- hobbies ---------- */
+const HOBBY_SUGGESTIONS = ['Guitar', 'Reading', 'Running', 'Gym', 'Cooking', 'Drawing', 'Learning a language', 'Coding', 'Hiking', 'Family & friends'];
+
+function hobbiesView() {
+  const list = hobbies();
+  const lower = list.map((x) => x.toLowerCase());
+  const sugg = HOBBY_SUGGESTIONS.filter((x) => !lower.includes(x.toLowerCase()));
+  return `<div class="card pad">
+    <p class="hint-p hobby-intro">What would you rather be doing? Comparisons will speak in these terms — “you could have learned 3 songs on guitar”.</p>
+    <div class="chips">
+      ${list.map((x) => `<span class="chip-h">${esc(x)}<button data-act="del-hobby" data-v="${esc(x)}" aria-label="Remove ${esc(x)}">${icon('x')}</button></span>`).join('') || '<span class="muted">No hobbies yet.</span>'}
+    </div>
+    <div class="hobby-add">
+      <input type="text" id="hobby-input" placeholder="Add a hobby, e.g. Guitar" maxlength="40" />
+      <button class="btn" data-act="add-hobby">Add</button>
+    </div>
+    ${sugg.length ? `<div class="chips sugg">${sugg.map((x) => `<button class="chip-s" data-act="add-hobby" data-v="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+function addHobby(value) {
+  const input = document.getElementById('hobby-input');
+  const v = String(value ?? input?.value ?? '').trim();
+  if (!v) return input?.focus();
+  if (!hobbies().some((x) => x.toLowerCase() === v.toLowerCase())) S.setSettings({ hobbies: [...hobbies(), v] });
+  if (value == null) {
+    // Typing in the box defers re-renders; draw the new chip now and keep typing.
+    pendingRender = false;
+    render();
+    document.getElementById('hobby-input')?.focus();
+  }
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 'hobby-input') {
+    e.preventDefault();
+    addHobby();
+  }
+});
+
 /* ---------- app settings ---------- */
 function settingsView() {
   const acc = S.getAccount();
@@ -423,6 +486,10 @@ function settingsView() {
       <span class="icon-btn ghost"></span>
     </div>
     <section><h3>Account</h3>${account}</section>
+    <section>
+      <h3>Your hobbies</h3>
+      ${hobbiesView()}
+    </section>
     <section>
       <h3>Preferences</h3>
       <div class="card pad stack">
@@ -620,7 +687,7 @@ function limitAlert(h, kind, t, lim) {
   const left = Math.max(0, lim - t);
   const title = kind === 'limit' ? 'Daily limit reached' : `${Math.ceil(left / MIN)} min left`;
   const body = kind === 'limit'
-    ? `You’ve spent ${fmtDur(t)} on “${h.title}” today — that’s your ${fmtDur(lim)} limit. ${compare(t, h.id + dayKey(Date.now()))}`
+    ? `You’ve spent ${fmtDur(t)} on “${h.title}” today — that’s your ${fmtDur(lim)} limit. ${toll(t, h.id + dayKey(Date.now()), 0, h) || compare(t, h.id + dayKey(Date.now()), 0, hobbies())}`
     : `Heads-up: you’re about to hit today’s ${fmtDur(lim)} limit for “${h.title}”.`;
   beep(kind === 'limit' ? 2 : 1);
   sysNotify(`Timering · ${title}`, body, { tag: `limit-${h.id}`, requireInteraction: kind === 'limit' });
@@ -761,6 +828,7 @@ function newHabitModal() {
   modal({
     title: 'New habit',
     body: `<label class="field"><span>What are you trying to cut down?</span><input type="text" name="title" placeholder="e.g. Doomscrolling" maxlength="60" required autofocus /></label>
+      ${kindField()}
       <label class="field"><span>Daily limit in minutes <em class="muted">(optional)</em></span><input type="number" name="limit" min="1" max="1440" placeholder="e.g. 30" /></label>`,
     buttons: [{ label: 'Create', value: 'create', kind: 'primary' }, { label: 'Cancel', value: 'cancel', kind: 'ghost' }],
     onAction: (v, fd) => {
@@ -768,7 +836,9 @@ function newHabitModal() {
       const title = String(fd.get('title') || '').trim();
       if (!title) return false;
       const lim = parseInt(fd.get('limit'), 10);
-      const id = S.addHabit(title, lim > 0 ? { limit: { on: true, minutes: lim, warn: Math.min(5, Math.floor(lim / 2)) } } : {});
+      const extra = { kind: fd.get('kind') || '', kindText: String(fd.get('kindText') || '').trim() };
+      if (lim > 0) extra.limit = { on: true, minutes: lim, warn: Math.min(5, Math.floor(lim / 2)) };
+      const id = S.addHabit(title, extra);
       location.hash = `#/h/${id}`;
     },
   });
@@ -869,6 +939,10 @@ function act(a, ds) {
       return S.getAccount()?.sub
         ? confirmModal('Sign out?', 'Your data stays safe in your Google Drive.', 'Sign out', () => S.signOut())
         : S.signOut();
+    case 'add-hobby':
+      return addHobby(ds.v);
+    case 'del-hobby':
+      return S.setSettings({ hobbies: hobbies().filter((x) => x !== ds.v) });
     case 'export':
       return exportData();
     case 'import':
@@ -886,6 +960,11 @@ document.addEventListener('click', onClick);
 
 /* habit settings + app settings: save on change */
 document.addEventListener('change', (e) => {
+  if (e.target.matches('[data-kind-select]')) {
+    const custom = e.target.parentElement.querySelector('.kind-custom');
+    custom.hidden = e.target.value !== 'custom';
+    if (!custom.hidden && !e.target.closest('#habit-form')) custom.focus();
+  }
   const form = e.target.closest('#habit-form');
   if (form) {
     const fd = new FormData(form);
@@ -897,6 +976,8 @@ document.addEventListener('change', (e) => {
       color: fd.get('color') || h.color,
       popup: fd.get('popup') || 'elapsed',
       showPopup: fd.get('showPopup') === 'on',
+      kind: fd.get('kind') || '',
+      kindText: String(fd.get('kindText') || '').trim(),
       limit: {
         on: fd.get('limitOn') === 'on',
         minutes,

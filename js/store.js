@@ -23,7 +23,7 @@ export function emptyData() {
     v: 1,
     habits: [],
     deleted: { habits: {}, sessions: {} },
-    settings: { weekStart: 1, notify: false, sound: true },
+    settings: { weekStart: 1, notify: false, sound: true, hobbies: [] },
     settingsAt: 0,
     updatedAt: 0,
   };
