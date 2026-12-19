@@ -157,6 +157,11 @@ export const KINDS = [
     { fmt: (ms) => (ms >= 20 * MIN ? `took in ~${Math.round((ms / (20 * MIN)) * 150).toLocaleString('en')} empty calories from drinks` : null) } ] },
   { id: 'gambling', label: 'Gambling / betting', noun: 'gambling', u: [
     { m: 1 / 12, one: 'placed a bet', many: 'placed ~{n} bets / spins', big: true } ] },
+  { id: 'porn', label: 'Porn & masturbation', noun: 'porn', u: [
+    { m: 0.5, one: 'opened a tab looking for “one more”', many: 'opened ~{n} tabs looking for “one more”', big: true },
+    { m: 4, one: 'clicked through a video', many: 'clicked through ~{n} videos', big: true },
+    { m: 20, one: 'rode one dopamine spike and crash', many: 'rode ~{n} dopamine spikes and crashes' },
+    { m: 45, one: 'spent an evening alone with a screen instead of with real people', many: 'spent ~{n} evenings alone with a screen instead of with real people' } ] },
   { id: 'shopping', label: 'Online shopping', noun: 'online shopping', u: [
     { m: 0.5, one: 'browsed a product page', many: 'browsed ~{n} product pages', big: true } ] },
   { id: 'news', label: 'News / doomscrolling', noun: 'the news', u: [
