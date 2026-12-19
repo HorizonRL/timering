@@ -374,3 +374,93 @@ dialog::backdrop { background: rgb(0 0 0 / 35%); backdrop-filter: blur(2px); }
 .next-m { font-size: 13.5px; color: var(--muted); margin: 10px 2px 0; }
 .next-m b { color: var(--text); }
 .grid.pv { grid-template-columns: 1fr 1fr; }
+
+/* =========================================================
+   Zen layer — warm paper, sage and clay, more air, slow breath.
+   ========================================================= */
+:root {
+  --bg: #f4f1ea;
+  --surface: #fbfaf6;
+  --surface-2: #ece8df;
+  --text: #2d2b27;
+  --muted: #8a857b;
+  --line: #e4dfd4;
+  --accent: #c47f62;
+  --good: #5f8a6b;
+  --good-bg: #e4ece2;
+  --bad: #b8735f;
+  --bad-bg: #f3e6df;
+  --shadow: none;
+  --radius: 20px;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151513;
+    --surface: #1c1c19;
+    --surface-2: #262521;
+    --text: #e9e5dc;
+    --muted: #918c81;
+    --line: #2b2a26;
+    --good: #93b79c;
+    --good-bg: #1f2a21;
+    --bad: #d39a86;
+    --bad-bg: #2e221d;
+  }
+}
+body { font-size: 15.5px; line-height: 1.55; }
+h1, h2, h3 { font-weight: 500; }
+.wrap { padding-bottom: 72px; }
+section { margin-top: 40px; }
+section h3 { font-size: 11.5px; letter-spacing: 0.14em; font-weight: 500; margin-bottom: 14px; }
+.card { border-color: var(--line); }
+.brand { font-family: var(--serif); font-weight: 500; font-size: 19px; letter-spacing: 0; }
+
+/* sign-in */
+.signin h1 { font-family: var(--serif); font-weight: 400; font-size: 40px; letter-spacing: 0; }
+.signin .lead { font-family: var(--serif); font-style: italic; font-size: 18px; line-height: 1.6; }
+.signin .steps li { border-radius: 16px; background: transparent; }
+.signin .steps li::before { background: var(--surface-2); color: var(--muted); font-weight: 500; }
+.signin .steps b { font-weight: 500; }
+
+/* home */
+.empty-hero h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; letter-spacing: 0; }
+.home-line { font-family: var(--serif); font-style: italic; font-size: 17px; text-align: center; margin: 18px 0 26px; }
+.list { gap: 12px; }
+.habit { padding: 18px 16px 18px 20px; }
+.habit-title { font-weight: 500; }
+
+/* habit page */
+.page-head h1 { font-family: var(--serif); font-weight: 400; letter-spacing: 0; }
+.ring-time { font-weight: 300; letter-spacing: -0.01em; }
+.ring-fg { stroke-width: 6; }
+.btn-main { font-weight: 500; }
+.stat-v { font-weight: 500; }
+.pv-card .pv-l { font-size: 11px; letter-spacing: 0.14em; font-weight: 500; }
+.pv-card .pv-v { font-weight: 300; font-size: 32px; }
+.pv-card:first-child .pv-v { color: var(--good); }
+.badge-m { font-weight: 500; border-style: solid; border-color: var(--line); background: transparent; opacity: 0.75; }
+.badge-m.done { opacity: 1; }
+.next-m { font-family: var(--serif); font-style: italic; font-size: 15px; }
+.next-m b { font-weight: 500; }
+.cmp p.toll { font-size: 14px; opacity: 0.9; }
+.cmp p:not(.toll) { font-family: var(--serif); font-size: 16px; }
+.badge { font-weight: 500; }
+.dock-num { font-weight: 400; }
+
+/* a slow breath while a timer runs (about 6 breaths a minute) */
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 0.55; }
+  50% { transform: scale(1.045); opacity: 1; }
+}
+.ring { position: relative; }
+.ring::before {
+  content: ''; position: absolute; inset: 6%; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 14%, transparent) 0%, transparent 70%);
+  opacity: 0; transition: opacity 1s;
+}
+.hero.running .ring::before { animation: breathe 10s ease-in-out infinite; }
+.habit.is-running .dot, .dock-item .dock-dot { animation: breathe 10s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .hero.running .ring::before, .habit.is-running .dot, .dock-item .dock-dot { animation: none; opacity: 1; }
+}

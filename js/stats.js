@@ -141,17 +141,17 @@ export function milestones(h, now) {
   const brk = longestBreak(h, now);
   const wk = trend(h, now, 7);
   const list = [
-    { id: 'first', label: 'First step', sub: 'You logged it. Most people never look.', done: !!ov },
-    { id: 'day', label: '24h free', sub: 'A full day without it.', done: brk >= DAY },
-    { id: 'week', label: 'A week of honesty', sub: 'Tracked for 7 days.', done: !!ov && ov.days >= 7 },
-    { id: 'down', label: 'Trending down', sub: 'Less this week than the week before.', done: wk.enough && wk.prev > 0 && wk.cur < wk.prev },
-    { id: '3d', label: '3 days free', sub: '72 hours without it.', done: brk >= 3 * DAY },
+    { id: 'first', label: 'First step', sub: 'You looked. That is where it begins.', done: !!ov },
+    { id: 'day', label: 'A quiet day', sub: 'A full day without it.', done: brk >= DAY },
+    { id: 'week', label: 'Seven days of noticing', sub: 'Tracked for a week.', done: !!ov && ov.days >= 7 },
+    { id: 'down', label: 'Gently less', sub: 'A little less this week than the week before.', done: wk.enough && wk.prev > 0 && wk.cur < wk.prev },
+    { id: '3d', label: 'Three calm days', sub: 'Three days without it.', done: brk >= 3 * DAY },
   ];
-  if (limitMs(h)) list.push({ id: 'lim7', label: 'Limit kept 7 days', sub: '7 days in a row under your limit.', done: limitStreak(h, now) >= 7 });
+  if (limitMs(h)) list.push({ id: 'lim7', label: 'A week within bounds', sub: 'Seven days in a row within your limit.', done: limitStreak(h, now) >= 7 });
   list.push(
-    { id: 'month', label: 'A month of data', sub: 'Tracked for 30 days.', done: !!ov && ov.days >= 30 },
-    { id: '7d', label: 'A week free', sub: '7 days without it.', done: brk >= 7 * DAY },
-    { id: 'half', label: 'Cut in half', sub: 'Last 30 days at half the 30 before (or less).', done: (() => { const t = trend(h, now, 30); return t.enough && t.prev > 0 && t.cur <= t.prev / 2; })() },
+    { id: 'month', label: 'A month of noticing', sub: 'Tracked for 30 days.', done: !!ov && ov.days >= 30 },
+    { id: '7d', label: 'A free week', sub: 'Seven days without it.', done: brk >= 7 * DAY },
+    { id: 'half', label: 'Half as much', sub: 'The last 30 days at half the 30 before, or less.', done: (() => { const t = trend(h, now, 30); return t.enough && t.prev > 0 && t.cur <= t.prev / 2; })() },
   );
   return list;
 }

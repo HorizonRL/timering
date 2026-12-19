@@ -4,7 +4,10 @@ import * as G from './google.js';
 
 const ACCOUNT_KEY = 'timering:account';
 const GUEST = 'guest';
-export const COLORS = ['#ef6c57', '#f2a541', '#3fa37a', '#4a8fe2', '#9468d8', '#e05d9a', '#64748b'];
+export const COLORS = ['#c47f62', '#c9a04f', '#7f9f80', '#6f93a8', '#9488b3', '#b9808f', '#8a8a80'];
+// Habits created before the calmer palette keep working: their old colour maps to its new tone.
+const OLD = ['#ef6c57', '#f2a541', '#3fa37a', '#4a8fe2', '#9468d8', '#e05d9a', '#64748b'];
+export const tone = (c) => (OLD.includes(c) ? COLORS[OLD.indexOf(c)] : c);
 
 const listeners = new Set();
 let account = readJSON(ACCOUNT_KEY); // { sub, email, name, picture } | { guest: true } | null

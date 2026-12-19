@@ -130,11 +130,11 @@ function signinView() {
   return `<main class="signin">
     <div class="signin-logo">${LOGO}</div>
     <h1>Timering</h1>
-    <p class="lead">You can’t change what you don’t measure.<br />Time the habits you want less of — and watch them shrink.</p>
+    <p class="lead">Notice where your time goes.<br />Gently let go of what doesn’t serve you.</p>
     <ol class="steps">
-      <li><b>Notice.</b> Tap Start when you catch yourself. That’s the hard part — and it’s already a win.</li>
-      <li><b>See it.</b> Real numbers, real trends, and what that time could have been.</li>
-      <li><b>Shrink it.</b> Set a limit, chase streaks, celebrate every hour you take back.</li>
+      <li><b>Notice.</b> When you catch yourself, tap Start. No judgment — just noticing.</li>
+      <li><b>See.</b> Honest numbers, and what that time could hold instead.</li>
+      <li><b>Let go.</b> A little less, day by day. Every hour returned is yours.</li>
     </ol>
     ${google}
     <button class="link" data-act="guest">Try it without an account</button>
@@ -149,7 +149,7 @@ function homeView() {
     return `<main class="wrap">
       <div class="empty-hero">
         <h2>What do you want to do less of?</h2>
-        <p>Doomscrolling, gaming, smoking, that one app… You don’t have to quit today. Just start noticing — every change starts with seeing it clearly.</p>
+        <p>You don’t have to quit today. Just begin to notice — every change starts with seeing clearly.</p>
         <button class="btn primary" data-act="new-habit">${icon('plus')}New habit</button>
       </div>
     </main>`;
@@ -163,7 +163,7 @@ function homeView() {
 
 function habitCard(h) {
   const lim = St.limitMs(h);
-  return `<div class="card habit ${h.running ? 'is-running' : ''}" style="--c:${h.color}">
+  return `<div class="card habit ${h.running ? 'is-running' : ''}" style="--c:${S.tone(h.color)}">
     <a class="habit-main" href="#/h/${h.id}">
       <span class="habit-title"><i class="dot"></i>${esc(h.title)}</span>
       <span class="habit-sub"><span data-live="today" data-h="${h.id}"></span> today${lim ? ` · limit ${fmtDur(lim)}` : ''}${!h.running && h.sessions.length ? ` · <span class="free">free for <span data-live="free" data-h="${h.id}"></span></span>` : ''}</span>
@@ -178,13 +178,13 @@ function habitCard(h) {
 const RING_C = 2 * Math.PI * 88;
 
 function habitView(h) {
-  return `<main class="wrap" style="--c:${h.color}">
+  return `<main class="wrap" style="--c:${S.tone(h.color)}">
     <div class="page-head">
       <a href="#/" class="icon-btn" aria-label="Back">${icon('back')}</a>
       <h1>${esc(h.title)}</h1>
       <a href="#/h/${h.id}/settings" class="icon-btn" aria-label="Habit settings" title="Settings">${icon('gear')}</a>
     </div>
-    <section class="hero">
+    <section class="hero ${h.running ? 'running' : ''}">
       <div class="ring">
         <svg viewBox="0 0 200 200" aria-hidden="true">
           <circle cx="100" cy="100" r="88" class="ring-bg"/>
@@ -251,7 +251,7 @@ function statsView(h) {
   </section>
 
   <section>
-    <h3>Trend <span class="hint">down is good</span></h3>
+    <h3>Trend <span class="hint">less is lighter</span></h3>
     <div class="card list-card">
       ${trends.map((t) => `<div class="trow">
         <div><div class="trow-l">${t.label}</div><div class="trow-h">${t.hint}</div></div>
@@ -296,13 +296,14 @@ function fmtSpan(ms) {
 }
 
 const LINES = [
-  'You can’t change what you don’t measure.',
-  'Noticing is the first step. Every Start you tap is a win for awareness.',
+  'Notice, without judgment.',
+  'Awareness is already a kind of change.',
+  'One moment, one choice.',
+  'Be gentle with yourself — and honest.',
+  'Less is lighter.',
+  'The time you take back is yours.',
   'Not a diet. A mirror.',
-  'Progress, not perfection.',
-  'Small numbers add up — in both directions.',
-  'Every hour you take back is yours to spend.',
-  'Honesty beats willpower.',
+  'Begin again, as many times as it takes.',
 ];
 
 /** One encouraging line for the home screen, based on today vs your usual. */
@@ -320,8 +321,8 @@ function homeLine(hs) {
   let msg = quote;
   if (tracked && usual > MIN) {
     const dayFrac = (now - startOfDay(now)) / DAY;
-    if (today === 0) msg = `Nothing logged yet today. Your usual is ${fmtDur(usual)} — let’s keep it at zero.`;
-    else if (today < usual * Math.max(dayFrac, 0.25)) msg = `${fmtDur(today)} so far — below your usual ${fmtDur(usual)} a day. Keep it going.`;
+    if (today === 0) msg = `A clear day so far. Your usual is ${fmtDur(usual)}.`;
+    else if (today < usual * Math.max(dayFrac, 0.25)) msg = `${fmtDur(today)} so far, lighter than your usual ${fmtDur(usual)}.`;
   }
   return `<p class="home-line">${esc(msg)}</p>`;
 }
@@ -336,11 +337,11 @@ function progressView(h, now) {
   const done = ms.filter((m) => m.done);
   const next = ms.find((m) => !m.done);
   const free = h.running
-    ? `<div class="pv-l">Running now</div><div class="pv-v">—</div><div class="pv-s">Noticed it — that’s step one.</div>`
-    : `<div class="pv-l">Free for</div><div class="pv-v" data-live="free" data-h="${h.id}">${fmtSpan(since)}</div><div class="pv-s">${since >= best - 1000 && best > HOUR ? 'Your longest break yet' : `Best: ${fmtSpan(best)}`}</div>`;
+    ? `<div class="pv-l">Running now</div><div class="pv-v">—</div><div class="pv-s">Breathe. You noticed.</div>`
+    : `<div class="pv-l">Free for</div><div class="pv-v" data-live="free" data-h="${h.id}">${fmtSpan(since)}</div><div class="pv-s">${since >= best - 1000 && best > HOUR ? 'Your longest stillness yet' : `Best: ${fmtSpan(best)}`}</div>`;
   const second = lim
     ? `<div class="pv-l">Under limit</div><div class="pv-v">${streak} day${streak === 1 ? '' : 's'}</div><div class="pv-s">in a row</div>`
-    : `<div class="pv-l">Milestones</div><div class="pv-v">${done.length}<span class="muted"> / ${ms.length}</span></div><div class="pv-s">${next ? `Next: ${esc(next.label)}` : 'All done — legend.'}</div>`;
+    : `<div class="pv-l">Milestones</div><div class="pv-v">${done.length}<span class="muted"> / ${ms.length}</span></div><div class="pv-s">${next ? `Next: ${esc(next.label)}` : 'All of them. Be quietly proud.'}</div>`;
   return `<section>
     <h3>Progress</h3>
     <div class="grid pv">
@@ -447,7 +448,7 @@ function habitSettingsView(h) {
       <input type="radio" name="popup" value="${v}" ${popup === v ? 'checked' : ''} />
       <span><b>${title}</b><small>${desc}</small></span>
     </label>`;
-  return `<main class="wrap" style="--c:${h.color}">
+  return `<main class="wrap" style="--c:${S.tone(h.color)}">
     <div class="page-head">
       <a href="#/h/${h.id}" class="icon-btn" aria-label="Back">${icon('back')}</a>
       <h1>Settings</h1>
@@ -457,7 +458,7 @@ function habitSettingsView(h) {
       <section>
         <label class="field"><span>Name</span><input type="text" name="title" value="${esc(h.title)}" maxlength="60" required /></label>
         <div class="field"><span>Color</span>
-          <div class="swatches">${S.COLORS.map((c) => `<label class="sw" style="--sw:${c}"><input type="radio" name="color" value="${c}" ${h.color === c ? 'checked' : ''} aria-label="${c}" /></label>`).join('')}</div>
+          <div class="swatches">${S.COLORS.map((c) => `<label class="sw" style="--sw:${c}"><input type="radio" name="color" value="${c}" ${S.tone(h.color) === c ? 'checked' : ''} aria-label="${c}" /></label>`).join('')}</div>
         </div>
         ${kindField(h)}
       </section>
@@ -610,7 +611,7 @@ function popInfo(h, now) {
 }
 
 function dockItem(h, inPip) {
-  return `<div class="dock-item" style="--c:${h.color}">
+  return `<div class="dock-item" style="--c:${S.tone(h.color)}">
     <span class="pulse" aria-hidden="true"></span>
     <div class="dock-t">
       ${inPip ? `<span class="dock-title">${esc(h.title)}</span>` : `<a class="dock-title" href="#/h/${h.id}">${esc(h.title)}</a>`}
@@ -775,7 +776,7 @@ function limitAlert(h, kind, t, lim) {
   beep(kind === 'limit' ? 2 : 1);
   sysNotify(`Timering · ${title}`, body, { tag: `limit-${h.id}`, requireInteraction: kind === 'limit' });
   modal({
-    title: `<span class="alert-dot" style="--c:${h.color}"></span>${title}`,
+    title: `<span class="alert-dot" style="--c:${S.tone(h.color)}"></span>${title}`,
     body: `<p>${esc(body)}</p>`,
     buttons: [
       { label: 'Stop now', value: 'stop', kind: 'primary' },
@@ -877,8 +878,8 @@ function toast(msg) {
 }
 
 /* ================= actions ================= */
-const START_MSGS = ['Noticed it — that’s the hard part.', 'Timer on. Awareness is step one.', 'Caught it. Now you’ll know.'];
-const STOP_MSGS = ['Logged. Seeing it is step one.', 'Saved. Honesty beats willpower.', 'Logged. Every number helps.'];
+const START_MSGS = ['Noticed. That’s enough for now.', 'Breathe. You’re just watching it.', 'Seen, without judgment.'];
+const STOP_MSGS = ['Noted. Back to your day.', 'Written down. Let it go.', 'Logged, without judgment.'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 function doStart(id) {
@@ -887,7 +888,7 @@ function doStart(id) {
   S.start(id);
   const after = S.habit(id);
   const won = after && St.milestones(after, Date.now()).filter((m) => m.done).length > before;
-  toast(won ? 'Milestone: First step — you looked. Most people never do.' : pick(START_MSGS));
+  toast(won ? 'First step. You looked — that is where it begins.' : pick(START_MSGS));
 }
 function doStop(id) {
   const h0 = S.habit(id);
@@ -895,8 +896,8 @@ function doStop(id) {
   const s = S.stop(id);
   if (!s) return;
   const dur = s.end - s.start;
-  const msg = avg && h0.sessions.length >= 3 && dur < avg * 0.8 ? 'Shorter than your average — that’s progress.' : pick(STOP_MSGS);
-  toast(`Saved · ${fmtDur(dur)} · ${msg}`);
+  const msg = avg && h0.sessions.length >= 3 && dur < avg * 0.8 ? 'A little shorter than usual. Well done.' : pick(STOP_MSGS);
+  toast(`${fmtDur(dur)} · ${msg}`);
 }
 
 /** Sign in / reconnect: goes to Google and comes back (no popup — works in the installed app). */

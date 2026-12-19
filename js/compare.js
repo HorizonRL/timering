@@ -226,9 +226,9 @@ function choose(list, seed, shift) {
 }
 
 const OPENERS = ['You could have {x}.', 'That’s enough time to have {x}.', 'Instead, you could have {x}.'];
-const TAILS = ['', '', ' Just saying.', ' No pressure.', ' Food for thought.'];
+const TAILS = [''];
 const TOLL_OPENERS = ['In that time, you {x}.'];
-const TOLL_TAILS = ['', '', ' Worth it?', ' Every minute counts.'];
+const TOLL_TAILS = [''];
 
 /**
  * "What you could have done" with that time. Uses the user's hobbies when they set any.
