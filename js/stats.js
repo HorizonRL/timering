@@ -93,3 +93,65 @@ export function periodTotals(h, now, weekStart) {
 }
 
 export const limitMs = (h) => (h.limit?.on ? h.limit.minutes * MIN : null);
+
+/* ---------- progress / motivation ---------- */
+
+/** Time since the last session ended (null while running or before any session). */
+export function sinceLast(h, now) {
+  if (h.running || !h.sessions.length) return null;
+  const end = Math.max(...h.sessions.map((s) => s.end));
+  return Math.max(0, now - end);
+}
+
+/** Longest gap between sessions, including the current one. */
+export function longestBreak(h, now) {
+  const s = h.sessions.slice().sort((a, b) => a.start - b.start);
+  let best = 0;
+  let lastEnd = null;
+  for (const x of s) {
+    if (lastEnd != null) best = Math.max(best, x.start - lastEnd);
+    lastEnd = Math.max(lastEnd ?? 0, x.end);
+  }
+  const cur = sinceLast(h, now);
+  return Math.max(best, cur ?? 0);
+}
+
+/** Days in a row under the daily limit, counting back from today (today counts if under so far). */
+export function limitStreak(h, now) {
+  const lim = limitMs(h);
+  const first = firstStart(h);
+  if (!lim || first == null) return 0;
+  let n = 0;
+  for (let a = startOfDay(now); a >= startOfDay(first); a = addDays(a, -1)) {
+    if (totalBetween(h, a, addDays(a, 1), now) > lim) break;
+    n++;
+  }
+  return n;
+}
+
+/** Average length of a finished session. */
+export function avgSession(h) {
+  if (!h.sessions.length) return 0;
+  return h.sessions.reduce((t, s) => t + (s.end - s.start), 0) / h.sessions.length;
+}
+
+/** Milestones, in the order they're usually reached. */
+export function milestones(h, now) {
+  const ov = overview(h, now);
+  const brk = longestBreak(h, now);
+  const wk = trend(h, now, 7);
+  const list = [
+    { id: 'first', label: 'First step', sub: 'You logged it. Most people never look.', done: !!ov },
+    { id: 'day', label: '24h free', sub: 'A full day without it.', done: brk >= DAY },
+    { id: 'week', label: 'A week of honesty', sub: 'Tracked for 7 days.', done: !!ov && ov.days >= 7 },
+    { id: 'down', label: 'Trending down', sub: 'Less this week than the week before.', done: wk.enough && wk.prev > 0 && wk.cur < wk.prev },
+    { id: '3d', label: '3 days free', sub: '72 hours without it.', done: brk >= 3 * DAY },
+  ];
+  if (limitMs(h)) list.push({ id: 'lim7', label: 'Limit kept 7 days', sub: '7 days in a row under your limit.', done: limitStreak(h, now) >= 7 });
+  list.push(
+    { id: 'month', label: 'A month of data', sub: 'Tracked for 30 days.', done: !!ov && ov.days >= 30 },
+    { id: '7d', label: 'A week free', sub: '7 days without it.', done: brk >= 7 * DAY },
+    { id: 'half', label: 'Cut in half', sub: 'Last 30 days at half the 30 before (or less).', done: (() => { const t = trend(h, now, 30); return t.enough && t.prev > 0 && t.cur <= t.prev / 2; })() },
+  );
+  return list;
+}

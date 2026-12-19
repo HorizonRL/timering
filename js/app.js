@@ -4,7 +4,7 @@ import * as St from './stats.js';
 import { compare, toll, KINDS } from './compare.js';
 import {
   esc, fmtClock, fmtDur, fmtDate, fmtTime, fmtDayLabel, dayKey, startOfDay,
-  MIN, HOUR, readJSON, writeJSON,
+  MIN, HOUR, DAY, readJSON, writeJSON,
 } from './utils.js';
 
 // Coming back from Google? Take the token out of the URL before the router reads it.
@@ -130,7 +130,12 @@ function signinView() {
   return `<main class="signin">
     <div class="signin-logo">${LOGO}</div>
     <h1>Timering</h1>
-    <p class="lead">Time the things you’re trying to quit.<br />See it clearly. Watch it shrink.</p>
+    <p class="lead">You can’t change what you don’t measure.<br />Time the habits you want less of — and watch them shrink.</p>
+    <ol class="steps">
+      <li><b>Notice.</b> Tap Start when you catch yourself. That’s the hard part — and it’s already a win.</li>
+      <li><b>See it.</b> Real numbers, real trends, and what that time could have been.</li>
+      <li><b>Shrink it.</b> Set a limit, chase streaks, celebrate every hour you take back.</li>
+    </ol>
     ${google}
     <button class="link" data-act="guest">Try it without an account</button>
     <p class="fine">Signed in, your data lives in a private app folder in your own Google Drive.</p>
@@ -144,12 +149,13 @@ function homeView() {
     return `<main class="wrap">
       <div class="empty-hero">
         <h2>What do you want to do less of?</h2>
-        <p>Doomscrolling, gaming, snoozing, that one app… Add it, hit start whenever you catch yourself, and let the numbers do the talking.</p>
+        <p>Doomscrolling, gaming, smoking, that one app… You don’t have to quit today. Just start noticing — every change starts with seeing it clearly.</p>
         <button class="btn primary" data-act="new-habit">${icon('plus')}New habit</button>
       </div>
     </main>`;
   }
   return `<main class="wrap">
+    ${homeLine(hs)}
     <div class="list">${hs.map(habitCard).join('')}</div>
     <button class="add-row" data-act="new-habit">${icon('plus')}New habit</button>
   </main>`;
@@ -160,7 +166,7 @@ function habitCard(h) {
   return `<div class="card habit ${h.running ? 'is-running' : ''}" style="--c:${h.color}">
     <a class="habit-main" href="#/h/${h.id}">
       <span class="habit-title"><i class="dot"></i>${esc(h.title)}</span>
-      <span class="habit-sub"><span data-live="today" data-h="${h.id}"></span> today${lim ? ` · limit ${fmtDur(lim)}` : ''}</span>
+      <span class="habit-sub"><span data-live="today" data-h="${h.id}"></span> today${lim ? ` · limit ${fmtDur(lim)}` : ''}${!h.running && h.sessions.length ? ` · <span class="free">free for <span data-live="free" data-h="${h.id}"></span></span>` : ''}</span>
       ${lim ? `<span class="bar"><i data-live="bar" data-h="${h.id}"></i></span>` : ''}
     </a>
     ${h.running ? `<span class="habit-clock" data-live="clock" data-h="${h.id}"></span>` : ''}
@@ -233,7 +239,10 @@ function statsView(h) {
   ].filter(([, ms]) => ms >= 1000);
 
   return `
+  ${progressView(h, now)}
+
   <section>
+    <h3>Numbers</h3>
     <div class="grid">
       ${stat('Longest session', fmtDur(lg.dur), lg.running ? 'running now' : `${fmtDate(lg.start)} · ${fmtTime(lg.start)}`)}
       ${stat('Total', fmtDur(ov.total), `${ov.count} session${ov.count === 1 ? '' : 's'}`)}
@@ -278,6 +287,72 @@ function statsView(h) {
 }
 
 const hobbies = () => S.settings().hobbies || [];
+
+/** Durations that can run for days ("free for 3d 4h"). */
+function fmtSpan(ms) {
+  if (ms < HOUR) return `${Math.max(1, Math.floor(ms / MIN))}m`;
+  if (ms < 48 * HOUR) return `${Math.floor(ms / HOUR)}h ${String(Math.floor((ms % HOUR) / MIN)).padStart(2, '0')}m`;
+  return `${Math.floor(ms / DAY)}d ${Math.floor((ms % DAY) / HOUR)}h`;
+}
+
+const LINES = [
+  'You can’t change what you don’t measure.',
+  'Noticing is the first step. Every Start you tap is a win for awareness.',
+  'Not a diet. A mirror.',
+  'Progress, not perfection.',
+  'Small numbers add up — in both directions.',
+  'Every hour you take back is yours to spend.',
+  'Honesty beats willpower.',
+];
+
+/** One encouraging line for the home screen, based on today vs your usual. */
+function homeLine(hs) {
+  const now = Date.now();
+  let today = 0, usual = 0, tracked = false;
+  for (const h of hs) {
+    const ov = St.overview(h, now);
+    if (!ov) continue;
+    tracked = true;
+    today += St.todayTotal(h, now);
+    if (ov.days > 1) usual += (ov.total - St.todayTotal(h, now)) / (ov.days - 1);
+  }
+  const quote = LINES[Math.floor(now / DAY) % LINES.length];
+  let msg = quote;
+  if (tracked && usual > MIN) {
+    const dayFrac = (now - startOfDay(now)) / DAY;
+    if (today === 0) msg = `Nothing logged yet today. Your usual is ${fmtDur(usual)} — let’s keep it at zero.`;
+    else if (today < usual * Math.max(dayFrac, 0.25)) msg = `${fmtDur(today)} so far — below your usual ${fmtDur(usual)} a day. Keep it going.`;
+  }
+  return `<p class="home-line">${esc(msg)}</p>`;
+}
+
+/** Free-for counter, streaks and milestones — the "it's working" part. */
+function progressView(h, now) {
+  const since = St.sinceLast(h, now);
+  const best = St.longestBreak(h, now);
+  const lim = St.limitMs(h);
+  const streak = St.limitStreak(h, now);
+  const ms = St.milestones(h, now);
+  const done = ms.filter((m) => m.done);
+  const next = ms.find((m) => !m.done);
+  const free = h.running
+    ? `<div class="pv-l">Running now</div><div class="pv-v">—</div><div class="pv-s">Noticed it — that’s step one.</div>`
+    : `<div class="pv-l">Free for</div><div class="pv-v" data-live="free" data-h="${h.id}">${fmtSpan(since)}</div><div class="pv-s">${since >= best - 1000 && best > HOUR ? 'Your longest break yet' : `Best: ${fmtSpan(best)}`}</div>`;
+  const second = lim
+    ? `<div class="pv-l">Under limit</div><div class="pv-v">${streak} day${streak === 1 ? '' : 's'}</div><div class="pv-s">in a row</div>`
+    : `<div class="pv-l">Milestones</div><div class="pv-v">${done.length}<span class="muted"> / ${ms.length}</span></div><div class="pv-s">${next ? `Next: ${esc(next.label)}` : 'All done — legend.'}</div>`;
+  return `<section>
+    <h3>Progress</h3>
+    <div class="grid pv">
+      <div class="card stat pv-card">${free}</div>
+      <div class="card stat pv-card">${second}</div>
+    </div>
+    <div class="badges">
+      ${ms.map((m) => `<span class="badge-m ${m.done ? 'done' : ''}" title="${esc(m.sub)}">${m.done ? icon('check') : ''}${esc(m.label)}</span>`).join('')}
+    </div>
+    ${next ? `<p class="next-m">Next milestone: <b>${esc(next.label)}</b> — ${esc(next.sub)}</p>` : ''}
+  </section>`;
+}
 
 /** Comparison card body: what the addiction did with the time (if typed), then what you could have done. */
 function cmpLines(h, ms, seed, shift) {
@@ -602,6 +677,11 @@ function updateLive(root, now) {
       case 'today':
         el.textContent = fmtDur(St.todayTotal(h, now));
         break;
+      case 'free': {
+        const f = St.sinceLast(h, now);
+        if (f != null) el.textContent = fmtSpan(f);
+        break;
+      }
       case 'bar': {
         const t = St.todayTotal(h, now);
         el.style.width = Math.min(100, (t / lim) * 100) + '%';
@@ -793,16 +873,30 @@ function toast(msg) {
   $toast.textContent = msg;
   $toast.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $toast.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => $toast.classList.remove("show"), 3600);
 }
 
 /* ================= actions ================= */
+const START_MSGS = ['Noticed it — that’s the hard part.', 'Timer on. Awareness is step one.', 'Caught it. Now you’ll know.'];
+const STOP_MSGS = ['Logged. Seeing it is step one.', 'Saved. Honesty beats willpower.', 'Logged. Every number helps.'];
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
 function doStart(id) {
+  const h = S.habit(id);
+  const before = h ? St.milestones(h, Date.now()).filter((m) => m.done).length : 0;
   S.start(id);
+  const after = S.habit(id);
+  const won = after && St.milestones(after, Date.now()).filter((m) => m.done).length > before;
+  toast(won ? 'Milestone: First step — you looked. Most people never do.' : pick(START_MSGS));
 }
 function doStop(id) {
+  const h0 = S.habit(id);
+  const avg = h0 ? St.avgSession(h0) : 0;
   const s = S.stop(id);
-  if (s) toast(`Session saved · ${fmtDur(s.end - s.start)}`);
+  if (!s) return;
+  const dur = s.end - s.start;
+  const msg = avg && h0.sessions.length >= 3 && dur < avg * 0.8 ? 'Shorter than your average — that’s progress.' : pick(STOP_MSGS);
+  toast(`Saved · ${fmtDur(dur)} · ${msg}`);
 }
 
 /** Sign in / reconnect: goes to Google and comes back (no popup — works in the installed app). */
