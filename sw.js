@@ -11,6 +11,7 @@ const SHELL = [
   'js/store.js',
   'js/google.js',
   'js/stats.js',
+  'js/art.js',
   'js/compare.js',
   'js/utils.js',
   'js/config.js',

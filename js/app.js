@@ -2,6 +2,7 @@ import * as S from './store.js';
 import * as G from './google.js';
 import * as St from './stats.js';
 import { compare, toll, KINDS } from './compare.js';
+import { ENSO, HILLS, LOTUS, cairn } from './art.js';
 import {
   esc, fmtClock, fmtDur, fmtDate, fmtTime, fmtDayLabel, dayKey, startOfDay,
   MIN, HOUR, DAY, readJSON, writeJSON,
@@ -130,7 +131,7 @@ function signinView() {
     ? `<button class="btn primary big" data-act="signin">${GOOGLE_G}<span>Continue with Google</span></button>`
     : `<div class="note">Google sign-in isn’t set up yet — add your OAuth Client ID in <code>js/config.js</code> (see README).</div>`;
   return `<main class="signin">
-    <div class="signin-logo">${LOGO}</div>
+    <div class="signin-art">${ENSO}</div>
     <h1>Timering</h1>
     <p class="lead">Notice where your time goes.<br />Gently let go of what doesn’t serve you.</p>
     <ol class="steps">
@@ -150,6 +151,7 @@ function homeView() {
   if (!hs.length) {
     return `<main class="wrap">
       <div class="empty-hero">
+        ${LOTUS}
         <h2>What do you want to do less of?</h2>
         <p>You don’t have to quit today. Just begin to notice — every change starts with seeing clearly.</p>
         <button class="btn primary" data-act="new-habit">${icon('plus')}New habit</button>
@@ -163,6 +165,7 @@ function homeView() {
     </header>
     <div class="tiles">${hs.map(habitTile).join('')}</div>
     <button class="add-quiet" data-act="new-habit">${icon('plus')}<span>New habit</span></button>
+    <div class="hills-wrap">${HILLS}</div>
   </main>`;
 }
 
@@ -324,7 +327,7 @@ function milestonesView(h, now) {
   const done = ms.filter((m) => m.done).length;
   const next = ms.find((m) => !m.done);
   return `<section class="path">
-    <div class="path-dots" aria-hidden="true">${ms.map((m) => `<i class="${m.done ? 'done' : ''}" title="${esc(m.label)}"></i>`).join('')}</div>
+    ${cairn(done, ms.length)}
     <p class="path-text">${next
       ? `${done} of ${ms.length} milestones. Next: <b>${esc(next.label)}</b> — ${esc(next.sub.charAt(0).toLowerCase() + next.sub.slice(1))}`
       : 'Every milestone reached. Be quietly proud.'}</p>
