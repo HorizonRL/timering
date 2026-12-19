@@ -531,3 +531,75 @@ body.has-dock .home { min-height: calc(100dvh - 64px - 120px); padding-bottom: 2
   .home:is(.n3, .n4, .n5) .home-head { margin-bottom: 28px; }
 }
 .tile-today { white-space: nowrap; }
+
+/* ---------- zen habit page ---------- */
+.page-head h1 { font-size: 22px; }
+.hero { margin-top: 28px; gap: 28px; }
+.ring { width: min(260px, 70vw); }
+.ring-bg { stroke: color-mix(in srgb, var(--c) 10%, var(--surface-2)); }
+.ring-time { font-size: clamp(36px, 11vw, 48px); }
+.ring-time.free { color: var(--good); }
+.ring-sub { font-size: 13.5px; margin-top: 2px; }
+.btn-main { padding: 13px 40px; letter-spacing: 0.02em; }
+.btn-main:not(.on) { background: var(--surface); color: var(--text); border: 1px solid var(--line); }
+
+/* one comparison at a time */
+.calm-cmp { margin-top: 48px; text-align: center; }
+.cmp-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-bottom: 18px; }
+.cmp-tabs button {
+  background: none; border: 0; padding: 5px 11px; border-radius: 99px;
+  font-size: 12.5px; color: var(--muted); letter-spacing: 0.02em;
+}
+.cmp-tabs button:hover { color: var(--text); }
+.cmp-tabs button.on { background: var(--surface-2); color: var(--text); }
+.cmp-one { max-width: 440px; margin: 0 auto; }
+.cmp-amount { font-size: 13px; color: var(--muted); letter-spacing: 0.04em; margin-bottom: 12px; }
+.cmp-amount span { opacity: 0.8; }
+.cmp-one p { margin: 0; }
+.cmp-one p.toll { color: var(--bad); font-size: 14.5px; margin-bottom: 10px; }
+.cmp-one p:not(.toll) { font-family: var(--serif); font-size: 21px; line-height: 1.45; }
+.quiet-btn {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 16px;
+  font-size: 12.5px; text-decoration: none; color: var(--muted); opacity: 0.8;
+}
+.quiet-btn .i { width: 14px; height: 14px; }
+.quiet-btn:hover { opacity: 1; }
+
+/* three numbers, no boxes */
+.trio { margin-top: 52px; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.trio > div { display: flex; flex-direction: column; gap: 4px; padding: 0 6px; }
+.trio > div + div { border-left: 1px solid var(--line); }
+.trio-v { font-size: 24px; font-weight: 300; font-variant-numeric: tabular-nums; }
+.trio-v .good { color: var(--good); }
+.trio-v .soft-bad { color: var(--bad); }
+.trio-l { font-size: 12px; color: var(--muted); }
+
+/* chart without a box */
+.chart { background: none; border: 0; padding: 0 2px; }
+.bars { height: 90px; gap: 7px; }
+.bars .col i { border-radius: 4px; background: color-mix(in srgb, var(--c) 30%, transparent); }
+
+/* milestones as a quiet path */
+.path { margin-top: 44px; text-align: center; }
+.path-dots { display: flex; justify-content: center; align-items: center; gap: 0; }
+.path-dots i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--bg); position: relative; }
+.path-dots i + i { margin-left: 22px; }
+.path-dots i + i::before { content: ''; position: absolute; right: 100%; top: 50%; width: 22px; height: 1px; margin-right: 1.5px; background: var(--line); }
+.path-dots i.done { background: var(--good); border-color: var(--good); }
+.path-text { font-family: var(--serif); font-style: italic; color: var(--muted); font-size: 15px; margin: 14px auto 0; max-width: 40ch; }
+.path-text b { color: var(--text); font-weight: 500; font-style: normal; }
+
+/* folded details */
+.folds { margin-top: 48px; border-top: 1px solid var(--line); }
+.fold { border-bottom: 1px solid var(--line); }
+.fold summary {
+  list-style: none; cursor: pointer; padding: 16px 2px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 14px; color: var(--muted);
+}
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: '+'; font-size: 18px; font-weight: 300; transition: transform 0.3s; }
+.fold[open] summary::after { transform: rotate(45deg); }
+.fold summary:hover { color: var(--text); }
+.fold-body { padding: 4px 0 22px; }
+.fold-body .trend-card { margin-top: 12px; }
+.fold-act { text-align: right; margin-bottom: 6px; font-size: 13.5px; }

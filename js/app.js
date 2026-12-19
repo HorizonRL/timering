@@ -18,6 +18,8 @@ const $import = document.getElementById('import-file');
 
 let route = parseRoute();
 const shifts = {}; // comparison "another one" offsets
+const cmpSel = {}; // habitId -> chosen period for the comparison
+const openDetails = new Set(); // folded sections the user opened
 let sessionLimit = 20;
 let pip = null; // Document Picture-in-Picture window
 let dockSig = null;
@@ -249,60 +251,83 @@ function statsView(h) {
   ].map(([label, days, hint]) => ({ label, hint, ...St.trend(h, now, days) }));
 
   const cmpRows = [
-    ['Last session', last?.dur, `last:${last?.id || 'run'}`],
-    ['Longest session', lg?.dur, `long:${lg?.id}`],
-    ['Today', tot.today, `day:${dayKey(now)}`],
-    ['This week', tot.week, 'week'],
-    ['This month', tot.month, 'month'],
-    ['This year', tot.year, 'year'],
-    ['All time', tot.all, 'all'],
+    ['Last session', last?.dur, `last:${last?.id || 'run'}`, 'last'],
+    ['Today', tot.today, `day:${dayKey(now)}`, 'today'],
+    ['This week', tot.week, 'week', 'week'],
+    ['This month', tot.month, 'month', 'month'],
+    ['This year', tot.year, 'year', 'year'],
+    ['All time', tot.all, 'all', 'all'],
   ].filter(([, ms]) => ms >= 1000);
 
+  const lim = St.limitMs(h);
+  const streak = St.limitStreak(h, now);
+  const sel = cmpRows.find(([, , , id]) => id === cmpSel[h.id]) || cmpRows.find(([, , , id]) => id === 'today') || cmpRows[0];
+  const [selLabel, selMs, selKey] = sel;
+  const k = `${h.id}:${selKey}`;
+  const fold = (key, title, inner) =>
+    `<details class="fold" data-k="${key}" ${openDetails.has(key) ? 'open' : ''}><summary><span>${title}</span></summary><div class="fold-body">${inner}</div></details>`;
+
   return `
-  ${progressView(h, now)}
+  <section class="calm-cmp">
+    <div class="cmp-tabs" role="tablist">
+      ${cmpRows.map(([label, , , id]) => `<button role="tab" class="${id === sel[3] ? 'on' : ''}" data-act="cmp-period" data-h="${h.id}" data-v="${id}">${label}</button>`).join('')}
+    </div>
+    <div class="cmp-one">
+      <div class="cmp-amount">${fmtDur(selMs)} <span>${esc(selLabel.toLowerCase())}</span></div>
+      ${cmpLines(h, selMs, k, shifts[k] || 0)}
+      <button class="link quiet-btn" data-act="shuffle" data-k="${esc(k)}">${icon('shuffle')}another way to see it</button>
+    </div>
+  </section>
+
+  <section class="trio">
+    <div><span class="trio-v">${fmtDur(tot.today)}</span><span class="trio-l">today</span></div>
+    <div><span class="trio-v">${fmtDur(ov.perDay)}</span><span class="trio-l">a day, on average</span></div>
+    ${lim
+      ? `<div><span class="trio-v">${streak}</span><span class="trio-l">day${streak === 1 ? '' : 's'} within your limit</span></div>`
+      : `<div><span class="trio-v">${trendWord(trends[0])}</span><span class="trio-l">this week vs last</span></div>`}
+  </section>
 
   <section>
-    <h3>Numbers</h3>
-    <div class="grid">
+    ${chartView(h, now)}
+  </section>
+
+  ${milestonesView(h, now)}
+
+  <section class="folds">
+    ${fold('numbers', 'More numbers', `<div class="grid">
       ${stat('Longest session', fmtDur(lg.dur), lg.running ? 'running now' : `${fmtDate(lg.start)} · ${fmtTime(lg.start)}`)}
       ${stat('Total', fmtDur(ov.total), `${ov.count} session${ov.count === 1 ? '' : 's'}`)}
       ${averageCards(ov, tot).join('')}
     </div>
-  </section>
-
-  <section>
-    <h3>Trend <span class="hint">less is lighter</span></h3>
-    <div class="card list-card">
+    <div class="card list-card trend-card">
       ${trends.map((t) => `<div class="trow">
         <div><div class="trow-l">${t.label}</div><div class="trow-h">${t.hint}</div></div>
         <div class="trow-v">${fmtDur(t.cur)} <span class="muted">vs ${fmtDur(t.prev)}</span></div>
         ${trendBadge(t)}
       </div>`).join('')}
-    </div>
-  </section>
+    </div>`)}
+    ${fold('sessions', `Sessions <span class="muted">· ${ov.count}</span>`, `<div class="fold-act"><button class="link inline" data-act="add-session" data-h="${h.id}">+ Add a past session</button></div>${sessionsView(h, now)}`)}
+  </section>`;
+}
 
-  <section>
-    <h3>Last 14 days</h3>
-    ${chartView(h, now)}
-  </section>
+/** "↓ 12%" / "same" / "—" for the week trend, in words-light form. */
+function trendWord(t) {
+  if (!t.enough || (t.cur === 0 && t.prev === 0)) return '—';
+  if (t.pct === Infinity) return 'new';
+  const p = Math.round(Math.abs(t.pct) * 100);
+  if (p === 0) return 'same';
+  return `<span class="${t.pct < 0 ? 'good' : 'soft-bad'}">${t.pct < 0 ? '↓' : '↑'} ${p}%</span>`;
+}
 
-  <section>
-    <h3>Time, in perspective</h3>
-    <div class="cmps">
-      ${cmpRows.map(([label, ms, key]) => {
-        const k = `${h.id}:${key}`;
-        return `<div class="card cmp">
-          <div class="cmp-h"><span>${label}</span><b>${fmtDur(ms)}</b></div>
-          ${cmpLines(h, ms, k, shifts[k] || 0)}
-          <button class="icon-btn sm" data-act="shuffle" data-k="${esc(k)}" aria-label="Another comparison" title="Another one">${icon('shuffle')}</button>
-        </div>`;
-      }).join('')}
-    </div>
-  </section>
-
-  <section>
-    <h3>Sessions <button class="link inline right" data-act="add-session" data-h="${h.id}">+ Add past session</button></h3>
-    ${sessionsView(h, now)}
+function milestonesView(h, now) {
+  const ms = St.milestones(h, now);
+  const done = ms.filter((m) => m.done).length;
+  const next = ms.find((m) => !m.done);
+  return `<section class="path">
+    <div class="path-dots" aria-hidden="true">${ms.map((m) => `<i class="${m.done ? 'done' : ''}" title="${esc(m.label)}"></i>`).join('')}</div>
+    <p class="path-text">${next
+      ? `${done} of ${ms.length} milestones. Next: <b>${esc(next.label)}</b> — ${esc(next.sub.charAt(0).toLowerCase() + next.sub.slice(1))}`
+      : 'Every milestone reached. Be quietly proud.'}</p>
   </section>`;
 }
 
@@ -347,33 +372,6 @@ function homeLine(hs) {
   return `<p class="home-line">${esc(msg)}</p>`;
 }
 
-/** Free-for counter, streaks and milestones — the "it's working" part. */
-function progressView(h, now) {
-  const since = St.sinceLast(h, now);
-  const best = St.longestBreak(h, now);
-  const lim = St.limitMs(h);
-  const streak = St.limitStreak(h, now);
-  const ms = St.milestones(h, now);
-  const done = ms.filter((m) => m.done);
-  const next = ms.find((m) => !m.done);
-  const free = h.running
-    ? `<div class="pv-l">Running now</div><div class="pv-v">—</div><div class="pv-s">Breathe. You noticed.</div>`
-    : `<div class="pv-l">Free for</div><div class="pv-v" data-live="free" data-h="${h.id}">${fmtSpan(since)}</div><div class="pv-s">${since >= best - 1000 && best > HOUR ? 'Your longest stillness yet' : `Best: ${fmtSpan(best)}`}</div>`;
-  const second = lim
-    ? `<div class="pv-l">Under limit</div><div class="pv-v">${streak} day${streak === 1 ? '' : 's'}</div><div class="pv-s">in a row</div>`
-    : `<div class="pv-l">Milestones</div><div class="pv-v">${done.length}<span class="muted"> / ${ms.length}</span></div><div class="pv-s">${next ? `Next: ${esc(next.label)}` : 'All of them. Be quietly proud.'}</div>`;
-  return `<section>
-    <h3>Progress</h3>
-    <div class="grid pv">
-      <div class="card stat pv-card">${free}</div>
-      <div class="card stat pv-card">${second}</div>
-    </div>
-    <div class="badges">
-      ${ms.map((m) => `<span class="badge-m ${m.done ? 'done' : ''}" title="${esc(m.sub)}">${m.done ? icon('check') : ''}${esc(m.label)}</span>`).join('')}
-    </div>
-    ${next ? `<p class="next-m">Next milestone: <b>${esc(next.label)}</b> — ${esc(next.sub)}</p>` : ''}
-  </section>`;
-}
 
 /** Comparison card body: what the addiction did with the time (if typed), then what you could have done. */
 function cmpLines(h, ms, seed, shift) {
@@ -709,14 +707,17 @@ function updateLive(root, now) {
         el.classList.toggle('over', t > lim);
         break;
       }
-      case 'heroclock':
-        el.textContent = fmtClock(h.running ? now - h.running : St.todayTotal(h, now));
+      case 'heroclock': {
+        const f = St.sinceLast(h, now);
+        el.textContent = h.running ? fmtClock(now - h.running) : f != null ? fmtSpan(f) : '—';
+        el.classList.toggle('free', !h.running && f != null);
         break;
+      }
       case 'herosub': {
         const t = St.todayTotal(h, now);
         el.textContent = h.running
           ? `today ${fmtDur(t)}${lim ? ` / ${fmtDur(lim)}` : ''}`
-          : `today${lim ? ` · limit ${fmtDur(lim)}` : ''}`;
+          : `${St.sinceLast(h, now) != null ? 'free · ' : ''}${t ? `${fmtDur(t)} today` : 'clear today'}${lim ? ` / ${fmtDur(lim)}` : ''}`;
         el.classList.toggle('over', !!lim && t > lim);
         break;
       }
@@ -1053,6 +1054,12 @@ function act(a, ds) {
         S.deleteHabit(h.id);
         location.hash = '#/';
       });
+    case 'cmp-period': {
+      cmpSel[ds.h] = ds.v;
+      const box = document.getElementById('stats');
+      if (box) box.innerHTML = statsView(S.habit(ds.h));
+      return;
+    }
     case 'shuffle': {
       shifts[ds.k] = (shifts[ds.k] || 0) + 1;
       const box = document.getElementById('stats');
@@ -1163,6 +1170,11 @@ S.on((what) => {
 });
 
 window.addEventListener('storage', (e) => S.reloadFromStorage(e.key));
+document.addEventListener('toggle', (e) => {
+  const d = e.target;
+  if (!d.matches?.('details[data-k]')) return;
+  d.open ? openDetails.add(d.dataset.k) : openDetails.delete(d.dataset.k);
+}, true);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   if (!silentReconnect()) S.scheduleSync(200);
