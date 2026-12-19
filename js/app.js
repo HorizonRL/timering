@@ -26,7 +26,7 @@ let pip = null; // Document Picture-in-Picture window
 let dockSig = null;
 let lastStatsAt = 0;
 let pendingRender = false;
-const runNotes = new Map(); // habitId -> Notification
+const runNotes = new Set(); // habitIds with a pinned "running" notification
 
 /* ================= icons ================= */
 const P = {
@@ -798,7 +798,7 @@ function limitAlert(h, kind, t, lim) {
     ? `You’ve spent ${fmtDur(t)} on “${h.title}” today — that’s your ${fmtDur(lim)} limit. ${toll(t, h.id + dayKey(Date.now()), 0, h) || compare(t, h.id + dayKey(Date.now()), 0, hobbies())}`
     : `Heads-up: you’re about to hit today’s ${fmtDur(lim)} limit for “${h.title}”.`;
   beep(kind === 'limit' ? 2 : 1);
-  sysNotify(`Timering · ${title}`, body, { tag: `limit-${h.id}`, requireInteraction: kind === 'limit' });
+  sysNotify(`Timering · ${title}`, body, { tag: `limit-${h.id}`, renotify: true, vibrate: [120, 80, 120], requireInteraction: kind === 'limit', data: { habit: h.id } });
   modal({
     title: `<span class="alert-dot" style="--c:${S.tone(h.color)}"></span>${title}`,
     body: `<p>${esc(body)}</p>`,
@@ -835,38 +835,57 @@ function beep(times = 1) {
 function canNotify() {
   return S.settings().notify && 'Notification' in window && Notification.permission === 'granted';
 }
-function sysNotify(title, body, opts = {}) {
-  if (!canNotify()) return null;
+/**
+ * Show a system notification. Phones (and installed apps) only allow notifications from the
+ * service worker — `new Notification()` throws there — so use it whenever it's available.
+ */
+async function sysNotify(title, body, opts = {}, force = false) {
+  if (!force && !canNotify()) return;
+  const o = { body, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', lang: 'en', ...opts };
   try {
-    const n = new Notification(title, { body, icon: 'icon.svg', ...opts });
+    const reg = 'serviceWorker' in navigator && (await Promise.race([
+      navigator.serviceWorker.getRegistration(),
+      new Promise((r) => setTimeout(r, 1500)),
+    ]));
+    if (reg?.active) return await reg.showNotification(title, o);
+  } catch {}
+  try {
+    const n = new Notification(title, o);
     n.onclick = () => {
       window.focus();
       n.close();
     };
-    return n;
-  } catch {
-    return null;
-  }
+  } catch {}
+}
+
+async function closeNotification(tag) {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    (await reg?.getNotifications({ tag }))?.forEach((n) => n.close());
+  } catch {}
 }
 
 /** A pinned system notification per running session (when enabled). */
 function syncRunNotifications() {
   const run = S.getAccount() ? S.running() : [];
   const ids = new Set(run.map((h) => h.id));
-  for (const [id, n] of runNotes) {
+  for (const id of [...runNotes]) {
     if (!ids.has(id) || !canNotify()) {
-      n?.close();
+      closeNotification(`run-${id}`);
       runNotes.delete(id);
     }
   }
   if (!canNotify()) return;
   for (const h of run) {
     if (runNotes.has(h.id)) continue;
-    runNotes.set(h.id, sysNotify(`⏱ ${h.title} — running`, `Started at ${fmtTime(h.running)}. Open Timering to stop it.`, {
+    runNotes.add(h.id);
+    sysNotify(`${h.title} — running`, `Started at ${fmtTime(h.running)}. Breathe. Tap Stop when you’re done.`, {
       tag: `run-${h.id}`,
       requireInteraction: true,
       silent: true,
-    }));
+      data: { habit: h.id },
+      actions: [{ action: 'stop', title: 'Stop' }],
+    });
   }
 }
 
@@ -1146,6 +1165,7 @@ document.addEventListener('change', (e) => {
       if (p === 'granted') {
         S.setSettings({ notify: true });
         toast('Notifications on');
+        sysNotify('Notifications are on', 'A gentle nudge will come when you near your limit.', { tag: 'hello' }, true);
       } else {
         e.target.checked = false;
         toast('Notifications are blocked in your browser settings');
@@ -1173,6 +1193,18 @@ S.on((what) => {
 });
 
 window.addEventListener('storage', (e) => S.reloadFromStorage(e.key));
+// "Stop" pressed on a running notification (sent by the service worker, or via ?stop= when the app was closed).
+navigator.serviceWorker?.addEventListener('message', (e) => {
+  if (e.data?.type === 'stop' && S.habit(e.data.habit)?.running) doStop(e.data.habit);
+});
+{
+  const q = new URLSearchParams(location.search);
+  const stopId = q.get('stop');
+  if (stopId) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    setTimeout(() => S.habit(stopId)?.running && doStop(stopId), 300);
+  }
+}
 document.addEventListener('toggle', (e) => {
   const d = e.target;
   if (!d.matches?.('details[data-k]')) return;

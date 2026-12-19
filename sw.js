@@ -2,7 +2,7 @@
 // Network first: when online you always get the newest version (bypassing the
 // browser's HTTP cache); the saved copy is only used offline.
 // Google sign-in / Drive requests are never touched.
-const CACHE = 'timering-v2';
+const CACHE = 'timering-v3';
 const SHELL = [
   './',
   'index.html',
@@ -19,6 +19,7 @@ const SHELL = [
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
+  'icons/badge-96.png',
 ];
 
 self.addEventListener('install', (e) => {
@@ -50,6 +51,28 @@ self.addEventListener('fetch', (e) => {
         if (req.mode === 'navigate') return (await cache.match('index.html')) || Response.error();
         return Response.error();
       }
+    })(),
+  );
+});
+
+// Notification taps: open (or focus) the app; "Stop" stops that habit's timer.
+self.addEventListener('notificationclick', (e) => {
+  const n = e.notification;
+  const habit = n.data?.habit;
+  n.close();
+  e.waitUntil(
+    (async () => {
+      const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const win = wins[0];
+      if (e.action === 'stop' && habit) {
+        if (win) {
+          win.postMessage({ type: 'stop', habit });
+          return;
+        }
+        return self.clients.openWindow(`./?stop=${encodeURIComponent(habit)}#/h/${habit}`);
+      }
+      if (win) return win.focus();
+      return self.clients.openWindow(habit ? `./#/h/${habit}` : './');
     })(),
   );
 });
