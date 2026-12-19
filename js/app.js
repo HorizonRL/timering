@@ -7,6 +7,9 @@ import {
   MIN, HOUR, readJSON, writeJSON,
 } from './utils.js';
 
+// Coming back from Google? Take the token out of the URL before the router reads it.
+const oauth = G.handleRedirect();
+
 const $app = document.getElementById('app');
 const $dock = document.getElementById('dock');
 const $modal = document.getElementById('modal');
@@ -802,10 +805,28 @@ function doStop(id) {
   if (s) toast(`Session saved · ${fmtDur(s.end - s.start)}`);
 }
 
-async function doSignIn() {
+/** Sign in / reconnect: goes to Google and comes back (no popup — works in the installed app). */
+function doSignIn() {
+  if (!navigator.onLine) return toast('You’re offline — connect to sign in.');
+  G.startSignIn({ hint: S.getAccount()?.email });
+}
+
+/** Quietly get a fresh token when the saved one expired — no screen if you already said yes. */
+const SILENT_KEY = 'timering:silentAt';
+function silentReconnect() {
+  const acc = S.getAccount();
+  if (!acc?.sub || G.hasToken() || !navigator.onLine || !G.configured()) return false;
+  if ($modal.open || document.querySelector('#app input:focus, #app select:focus')) return false;
+  // At most once every 10 minutes, so a failure can never turn into a redirect loop.
+  if (Date.now() - Number(localStorage.getItem(SILENT_KEY) || 0) < 10 * MIN) return false;
+  localStorage.setItem(SILENT_KEY, String(Date.now()));
+  G.startSignIn({ hint: acc.email, silent: true });
+  return true;
+}
+
+async function finishSignIn() {
   try {
-    const { guestHabits } = await S.signInWithGoogle();
-    if (location.hash.startsWith('#/settings')) location.hash = '#/';
+    const { guestHabits } = await S.finishSignIn();
     if (guestHabits) {
       modal({
         title: 'Bring your local habits?',
@@ -1028,13 +1049,19 @@ S.on((what) => {
 
 window.addEventListener('storage', (e) => S.reloadFromStorage(e.key));
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') S.scheduleSync(200);
+  if (document.visibilityState !== 'visible') return;
+  if (!silentReconnect()) S.scheduleSync(200);
 });
 setInterval(() => S.scheduleSync(0), 60 * 1000);
 window.addEventListener('online', () => S.scheduleSync(0));
 
-G.preload().catch(() => {});
 render();
+
+if (oauth?.ok) finishSignIn();
+else if (oauth && !oauth.silent) toast(oauth.error);
+else if (!oauth) {
+  if (!silentReconnect()) S.scheduleSync(0);
+}
 
 if ('serviceWorker' in navigator) {
   // Check for a new version on every launch / return to the app, and switch to it right away.

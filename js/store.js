@@ -9,7 +9,7 @@ export const COLORS = ['#ef6c57', '#f2a541', '#3fa37a', '#4a8fe2', '#9468d8', '#
 const listeners = new Set();
 let account = readJSON(ACCOUNT_KEY); // { sub, email, name, picture } | { guest: true } | null
 let data; // set below, once helpers exist
-let status = { state: account?.sub ? 'reconnect' : 'local', msg: '' };
+let status = { state: account?.sub ? (G.hasToken() ? 'synced' : 'reconnect') : 'local', msg: '' };
 let syncTimer = null;
 let syncing = false;
 let syncAgain = false;
@@ -258,9 +258,8 @@ export async function sync() {
   }
 }
 
-/** Call from a click. Signs in (or reconnects) with Google. */
-export async function signInWithGoogle() {
-  await G.requestToken({ hint: account?.email });
+/** After Google sent us back with a token: load the profile, switch account if needed, sync. */
+export async function finishSignIn() {
   const info = await G.userInfo();
   const next = { sub: info.sub, email: info.email, name: info.name, picture: info.picture };
   const guestData = loadLocal(null);
